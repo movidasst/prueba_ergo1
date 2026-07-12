@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Academia Movida SST - Evaluación Técnica de Ergonomía</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up { animation: slideUp 0.4s ease-out forwards; }
+        
+        @keyframes pulse-danger {
+            0%, 100% { background-color: #fee2e2; color: #ef4444; }
+            50% { background-color: #f87171; color: white; }
+        }
+        .timer-danger { animation: pulse-danger 1s infinite; border-color: #ef4444 !important; }
+
+        .custom-radio input:checked + div { border-color: #14b8a6; background-color: #f0fdfa; }
+        .custom-radio input:checked + div .radio-inner { background-color: #14b8a6; transform: scale(1); }
+
+        .match-item { transition: all 0.2s ease; border: 2px solid #e2e8f0; }
+        .match-item.selected { border-color: #3b82f6; background-color: #eff6ff; transform: scale(1.02); box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.2); }
+        .match-item.matched { border-color: #10b981; background-color: #ecfdf5; color: #065f46; opacity: 0.8; pointer-events: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen selection:bg-teal-500 selection:text-white">
+
+    <div id="loginScreen" class="min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-white rounded-[2rem] shadow-xl p-8 animate-slide-up border border-slate-100">
+            <div class="text-center mb-6">
+                <img src="https://assets.poap.xyz/73b40c48-9fa2-43b5-98b8-35b3b7b84e54.png?size=large" alt="Logo" class="w-28 h-28 object-contain rounded-full shadow-md mx-auto mb-4 border-4 border-teal-50">
+                <h1 class="font-black text-2xl leading-tight text-slate-800">Academia<br><span class="text-teal-600">Movida SST</span></h1>
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-2 border-t border-slate-100 pt-2">Evaluación Técnica de Ergonomía</p>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-6 text-sm text-slate-600 shadow-inner">
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 text-center border-b border-slate-200 pb-2">Instrucciones</p>
+                <ul class="space-y-3 font-medium">
+                    <li class="flex items-center gap-3"><div class="bg-teal-100 text-teal-600 p-1.5 rounded-lg"><i class="fa-solid fa-clock w-4 text-center"></i></div> Tiempo: 20 Minutos</li>
+                    <li class="flex items-center gap-3"><div class="bg-teal-100 text-teal-600 p-1.5 rounded-lg"><i class="fa-solid fa-bullseye w-4 text-center"></i></div> Aprobación: 4 de 5 aciertos</li>
+                    <li class="flex items-center gap-3"><div class="bg-teal-100 text-teal-600 p-1.5 rounded-lg"><i class="fa-solid fa-rotate-right w-4 text-center"></i></div> Máximo 3 Intentos</li>
+                </ul>
+            </div>
+
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <div class="relative">
+                        <i class="fa-solid fa-id-card absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="number" id="cedulaInput" required placeholder="Tu Cédula..." class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl py-4 pl-12 pr-4 text-lg font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:bg-white transition-colors">
+                    </div>
+                    <p id="loginError" class="text-xs text-rose-500 mt-2 font-semibold hidden bg-rose-50 p-2 rounded-lg"><i class="fa-solid fa-circle-exclamation"></i> Mensaje de error.</p>
+                </div>
+                <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-black text-lg py-4 rounded-xl shadow-lg shadow-slate-900/20 transition-transform active:scale-95 flex justify-center items-center gap-2">
+                    Iniciar Examen <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="loadingScreen" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center hidden flex-col">
+        <div class="w-16 h-16 border-4 border-white/20 border-t-teal-500 rounded-full animate-spin mb-4"></div>
+        <p class="text-white font-bold tracking-wide animate-pulse" id="loadingText">Verificando...</p>
+    </div>
+
+    <!-- Modal personalizado para confirmar envío (Reemplaza a window.confirm) -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-[2rem] p-8 w-full max-w-sm text-center shadow-2xl transform scale-95 transition-transform duration-300" id="confirmModalBox">
+            <div class="w-16 h-16 bg-teal-100 text-teal-500 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+                <i class="fa-solid fa-paper-plane"></i>
+            </div>
+            <h3 class="text-2xl font-black text-slate-800 mb-2">¿Enviar Examen?</h3>
+            <p class="text-slate-600 text-sm mb-8 leading-relaxed font-medium">Asegúrate de haber contestado todas las preguntas. No podrás modificar tus respuestas tras el envío.</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-4 rounded-xl transition-colors">Cancelar</button>
+                <button onclick="executeSubmit()" class="flex-1 bg-teal-500 hover:bg-teal-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-teal-500/30 transition-transform active:scale-95">Sí, Enviar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="examScreen" class="hidden min-h-screen flex-col pb-24 relative">
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+            <div class="w-full h-1.5 bg-slate-100">
+                <div id="examProgress" class="h-full bg-teal-500 w-0 transition-all duration-300"></div>
+            </div>
+            
+            <div class="px-4 py-3 flex justify-between items-center max-w-xl mx-auto">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center text-lg shadow-inner">
+                        <i class="fa-solid fa-user-graduate"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-400 font-bold uppercase tracking-wider" id="displayNombre">Estudiante</p>
+                        <p class="text-[9px] text-slate-400 truncate w-32 font-medium" id="displayCedula">CI: 000000</p>
+                    </div>
+                </div>
+                <div id="timerDisplay" class="bg-slate-50 border-2 border-slate-200 px-4 py-2 rounded-xl font-black text-slate-700 font-mono tracking-wider flex items-center gap-2 transition-colors">
+                    <i class="fa-solid fa-stopwatch text-teal-500"></i> <span id="timeText">20:00</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-4 max-w-xl mx-auto w-full flex-1" id="questionsContainer">
+            <!-- Generado por JS -->
+        </main>
+        
+        <div class="fixed bottom-0 w-full bg-white border-t border-slate-200 p-4 z-40 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] pb-safe">
+            <button id="btnSubmitExam" class="w-full max-w-xl mx-auto block bg-slate-800 text-white font-black text-lg py-4 rounded-xl shadow-lg shadow-slate-900/20 transition-transform active:scale-95 flex justify-center items-center gap-2">
+                <i class="fa-solid fa-check-double"></i> Finalizar y Enviar
+            </button>
+        </div>
+    </div>
+
+    <div id="resultsScreen" class="hidden min-h-screen flex-col items-center p-4 bg-slate-50 pb-12">
+        <div class="w-full max-w-md bg-white rounded-[2rem] shadow-xl p-8 mt-6 border border-slate-100 text-center relative overflow-hidden animate-slide-up">
+            <div id="resultBgGlow" class="absolute -top-10 -right-10 w-32 h-32 bg-slate-100 rounded-full blur-3xl z-0"></div>
+            
+            <div id="resultIcon" class="relative z-10 w-24 h-24 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto text-5xl mb-4 shadow-inner">
+                <i class="fa-solid fa-spinner animate-spin"></i>
+            </div>
+            
+            <h2 id="resultTitle" class="relative z-10 text-2xl font-black mb-1 text-slate-800">Procesando...</h2>
+            
+            <div id="resultScoreBox" class="relative z-10 bg-slate-50 rounded-2xl p-4 my-6 border border-slate-200 flex flex-col items-center">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Aciertos</p>
+                <div id="resultScore" class="text-5xl font-black tracking-tighter text-slate-800 mb-1">-</div>
+                <span id="resultAttempt" class="bg-white border border-slate-200 text-slate-500 text-[10px] font-bold px-3 py-1 rounded-full uppercase mt-2 shadow-sm">Intento: -</span>
+            </div>
+            
+            <p id="resultMsg" class="relative z-10 text-sm text-slate-600 font-medium leading-relaxed mb-6">Guardando tus resultados...</p>
+
+            <div id="shareContainer" class="relative z-10 hidden mt-4 pt-6 border-t border-slate-100">
+                <a href="#" id="btnShareWa" target="_blank" class="w-full bg-[#25D366] hover:bg-[#1DA851] text-white font-black py-4 px-4 rounded-xl flex justify-center items-center gap-2 shadow-[0_4px_15px_rgba(37,211,102,0.4)] transition-all animate-pulse hover:animate-none">
+                    <i class="fa-brands fa-whatsapp text-2xl"></i>
+                    <span>Compartir en WhatsApp</span>
+                </a>
+            </div>
+            
+            <div id="retryContainer" class="relative z-10 hidden mt-4">
+                <button type="button" id="btnRetry" class="w-full bg-slate-800 text-white font-black py-4 px-4 rounded-xl flex justify-center items-center gap-2 shadow-lg transition-all">
+                    <i class="fa-solid fa-rotate-right" id="btnRetryIcon"></i>
+                    <span id="btnRetryText">Cargando...</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Retroalimentación -->
+        <div id="feedbackContainer" class="w-full max-w-md mt-6 bg-white rounded-3xl shadow-md border border-slate-200 p-6 hidden animate-slide-up">
+            <h3 class="font-black text-lg text-slate-800 border-b border-slate-100 pb-3 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-book-open text-teal-500"></i> Retroalimentación y Errores
+            </h3>
+            <div id="feedbackList" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <script>
+        // URLs DE GOOGLE APPS SCRIPT
+        const URL_GET_ESTUDIANTES = "https://script.google.com/macros/s/AKfycbyt_koBa2BDowbOGd5n79U_Cza2MnN18ibhfxs7b5T9SWtQPuBCoVUz2Ike9nu4J42k/exec";
+        const URL_POST_RESULTADOS = "https://script.google.com/macros/s/AKfycbytWoH_eF6LRzRDHBS0W0sewqbDQTT0TYnE_MqBOBU7DCULL0iyONOQtkFyNCJNYAaCCQ/exec";
+
+        let currentStudent = null;
+        let timerInterval;
+        let timeLeft = 20 * 60; // 20 Minutos
+        let answers = {};
+        
+        // --- ESTADO DE EMPAREJAMIENTO CORREGIDO ---
+        let matchState = {}; 
+        let tempMatch = {}; 
+        
+        let currentExamQuestions = []; // Almacenará las 5 preguntas seleccionadas al azar
+
+        // BANCO DE 15 PREGUNTAS (13 Radios + 2 Match)
+        const fullExamBank = [
+            { id: 'q1', type: 'radio', title: 'Biomecánica Logística', text: 'Según la Ecuación Revisada de NIOSH, ¿cuál variable penaliza de manera más crítica el Límite de Peso Recomendado (RWL)?', options: [ { id: 'o1_1', text: 'El factor asimétrico (AM).', isCorrect: false }, { id: 'o1_2', text: 'El factor de distancia horizontal (HM).', isCorrect: true }, { id: 'o1_3', text: 'El factor de frecuencia (FM).', isCorrect: false } ], feedback: 'El Factor Horizontal (HM) es el que más penaliza. A mayor distancia del cuerpo, mayor Torque y fuerza de compresión en L5/S1.' },
+            { id: 'q2', type: 'radio', title: 'Metodología Observacional', text: 'Al evaluar una línea de ensamblaje electrónico donde los operarios permanecen sentados realizando movimientos finos estáticos, la herramienta indicada es:', options: [ { id: 'o2_1', text: 'REBA, evalúa cuerpo entero dinámico.', isCorrect: false }, { id: 'o2_2', text: 'RULA, alta sensibilidad a posturas estáticas distales.', isCorrect: true }, { id: 'o2_3', text: 'OWAS, evalúa rápido espalda y piernas.', isCorrect: false } ], feedback: 'RULA fue diseñado específicamente para tareas sedentarias o estáticas donde predomina la carga en miembros superiores y cuello.' },
+            { id: 'q3', type: 'radio', title: 'Psicosociología (Karasek)', text: 'Según el modelo Demanda-Control de Karasek, el riesgo de estrés crónico (Strain) es significativamente mayor cuando existe:', options: [ { id: 'o3_1', text: 'Alta demanda física y poco entrenamiento.', isCorrect: false }, { id: 'o3_2', text: 'Alta demanda psicológica y baja latitud de decisión (autonomía).', isCorrect: true }, { id: 'o3_3', text: 'Alta demanda temporal y ruido ambiental.', isCorrect: false } ], feedback: 'El "Strain" estalla cuando se exige mucho mentalmente pero no se le da el control ni autonomía al trabajador.' },
+            { id: 'q4', type: 'radio', title: 'Gestión Proactiva', text: 'En la gestión moderna de SST, ¿cuál es un "Leading Indicator" (Indicador Predictivo)?', options: [ { id: 'o4_1', text: 'Tasa de reducción de licencias médicas.', isCorrect: false }, { id: 'o4_2', text: 'Porcentaje de diseños de estaciones validados con simuladores 3D antes de construirse.', isCorrect: true }, { id: 'o4_3', text: 'Total de accidentes osteomusculares al año.', isCorrect: false } ], feedback: 'Los Leading Indicators miden acciones preventivas previas al daño, como la validación en fase de diseño.' },
+            { id: 'q5', type: 'radio', title: 'ISO 11228-1: Límites Ideales', text: 'Bajo condiciones ideales y óptimas absolutas, ¿cuál es la Masa de Referencia máxima recomendada para la población masculina según la norma ISO 11228-1?', options: [ { id: 'o5_1', text: '23 kg', isCorrect: false }, { id: 'o5_2', text: '25 kg', isCorrect: true }, { id: 'o5_3', text: '35 kg', isCorrect: false } ], feedback: 'La ISO 11228-1 establece un límite ideal de 25 kg para hombres (y 15 kg para mujeres).' },
+            { id: 'q6', type: 'radio', title: 'ISO 11228-2: Empuje', text: 'Al empujar un carro logístico pesado, la norma exige medir específicamente dos variables con el dinamómetro. Estas son:', options: [ { id: 'o6_1', text: 'Fuerza Inicial y Fuerza Sostenida.', isCorrect: true }, { id: 'o6_2', text: 'Fuerza Estática y Fuerza Cinética.', isCorrect: false }, { id: 'o6_3', text: 'Torque Lumbar y Carga Inercial.', isCorrect: false } ], feedback: 'Se debe medir el pico para romper la inercia (Fuerza Inicial) y la fuerza para mantener el movimiento (Sostenida).' },
+            { id: 'q7', type: 'radio', title: 'Strain Index (RSI)', text: 'Al evaluar el riesgo de lesiones en mano/muñeca con el método Revised Strain Index, se considera peligro inminente cuando el resultado es:', options: [ { id: 'o7_1', text: 'Mayor a 5', isCorrect: false }, { id: 'o7_2', text: 'Mayor a 10', isCorrect: true }, { id: 'o7_3', text: 'Mayor a 1', isCorrect: false } ], feedback: 'Un resultado RSI > 10 evidencia sobrecarga crítica en las extremidades superiores distales.' },
+            { id: 'q8', type: 'radio', title: 'Exoesqueletos y Robótica', text: 'La diferencia biomecánica fundamental entre un exoesqueleto pasivo y uno activo es que:', options: [ { id: 'o8_1', text: 'El pasivo redistribuye energía almacenada en elásticos, el activo inyecta potencia motorizada.', isCorrect: true }, { id: 'o8_2', text: 'El pasivo es para extremidades superiores, el activo para piernas.', isCorrect: false }, { id: 'o8_3', text: 'El pasivo pesa menos de 2kg y el activo no.', isCorrect: false } ], feedback: 'Los activos utilizan actuadores y motores externos; los pasivos dependen de la energía mecánica del usuario.' },
+            { id: 'q9', type: 'radio', title: 'Antropometría Avanzada', text: 'El diseño moderno de cabinas reemplaza los percentiles unidimensionales por "maniquíes fronterizos" creados mediante:', options: [ { id: 'o9_1', text: 'Análisis de Componentes Principales (PCA).', isCorrect: true }, { id: 'o9_2', text: 'Regresión Lineal Simple.', isCorrect: false }, { id: 'o9_3', text: 'Simulación de Montecarlo.', isCorrect: false } ], feedback: 'El PCA permite cruzar múltiples variables antropométricas simultáneamente para un diseño hiper-inclusivo.' },
+            { id: 'q10', type: 'radio', title: 'Ergonomía Cognitiva', text: 'Para evaluar la carga mental, la fatiga cognitiva y el nivel de frustración de un operador, el método estándar internacional es:', options: [ { id: 'o10_1', text: 'El método LEST.', isCorrect: false }, { id: 'o10_2', text: 'El índice NASA-TLX.', isCorrect: true }, { id: 'o10_3', text: 'Escala de Borg.', isCorrect: false } ], feedback: 'NASA-TLX evalúa 6 dimensiones subjetivas de la carga mental.' },
+            { id: 'q11', type: 'radio', title: 'Cronobiología Industrial', text: 'Para reducir la fatiga en los sistemas de turnos rotativos, la rotación debe diseñarse biológicamente:', options: [ { id: 'o11_1', text: 'Hacia adelante (Mañana -> Tarde -> Noche).', isCorrect: true }, { id: 'o11_2', text: 'Hacia atrás (Noche -> Tarde -> Mañana).', isCorrect: false }, { id: 'o11_3', text: 'Aleatoriamente por quincenas.', isCorrect: false } ], feedback: 'El ritmo circadiano humano tiende a retrasarse, haciendo más fácil adaptarse rotando hacia adelante.' },
+            { id: 'q12', type: 'radio', title: 'Electromiografía (sEMG)', text: 'Cuando un músculo sufre fatiga localizada, el análisis de la señal sEMG muestra objetivamente que:', options: [ { id: 'o12_1', text: 'La Frecuencia Mediana del espectro cae.', isCorrect: true }, { id: 'o12_2', text: 'La Amplitud se reduce a cero.', isCorrect: false }, { id: 'o12_3', text: 'La Frecuencia Mediana se duplica.', isCorrect: false } ], feedback: 'La fatiga ralentiza la velocidad de conducción muscular, desplazando la Frecuencia Mediana hacia valores más bajos.' },
+            { id: 'q13', type: 'radio', title: 'Diseño del Trabajo (ISO 45003)', text: 'Desde la perspectiva psicosocial, la ambigüedad de rol y el micro-management son considerados:', options: [ { id: 'o13_1', text: 'Factores que aceleran patologías cardiovasculares y TME.', isCorrect: true }, { id: 'o13_2', text: 'Problemas de Recursos Humanos sin impacto físico.', isCorrect: false }, { id: 'o13_3', text: 'Peligros higiénicos.', isCorrect: false } ], feedback: 'La ISO 45003 establece que un mal diseño del trabajo genera una cascada de cortisol que impacta la salud física.' },
+            { id: 'm1', type: 'match', title: 'Emparejamiento: Estándares ISO', text: 'Toca un concepto (izquierda) y únelo con su definición (derecha).', pairs: [ {id:'p1', concept:'ISO 11228-1', def:'Manipulación y levantamiento ideal de 25kg.'}, {id:'p2', concept:'ISO 11228-3', def:'Evaluación OCRA para alta frecuencia repetitiva.'}, {id:'p3', concept:'ISO 45003', def:'Gestión del riesgo psicosocial en el diseño del trabajo.'} ], feedback: '11228-1=Levantamiento, 11228-3=Repetitividad, 45003=Psicosocial.' },
+            { id: 'm2', type: 'match', title: 'Emparejamiento: Metodologías', text: 'Toca un método (izquierda) y únelo con su objetivo (derecha).', pairs: [ {id:'p4', concept:'REBA', def:'Evaluación rápida postural de cuerpo entero dinámico.'}, {id:'p5', concept:'RSI', def:'Evaluación crítica de extremidades superiores distales.'}, {id:'p6', concept:'Digital Twin', def:'Simulación virtual 3D previa a construcción.'} ], feedback: 'REBA=Cuerpo entero, RSI=Extremidad Distal, DigitalTwin=Simulación CAD.' }
+        ];
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const cedula = document.getElementById('cedulaInput').value.trim();
+            const errEl = document.getElementById('loginError');
+            
+            if (!cedula) return;
+
+            if (URL_GET_ESTUDIANTES.includes("TU_OTRO_SCRIPT_AQUI")) {
+                errEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Error de Configuración: Falta pegar el enlace del script viejo en el código HTML.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            document.getElementById('loadingScreen').classList.remove('hidden');
+            document.getElementById('loadingText').innerText = 'Validando Cédula...';
+
+            try {
+                const response = await fetch(`${URL_GET_ESTUDIANTES}?cedula=${cedula}`);
+                if(!response.ok) throw new Error("Error HTTP " + response.status);
+                
+                const data = await response.json();
+
+                if (data.result === 'found') {
+                    currentStudent = data;
+                    document.getElementById('displayNombre').innerText = `${data.nombres} ${data.apellidos}`;
+                    document.getElementById('displayCedula').innerText = `CI: ${data.cedula}`;
+                    
+                    document.getElementById('loginScreen').classList.add('hidden');
+                    document.getElementById('loadingScreen').classList.add('hidden');
+                    document.getElementById('examScreen').classList.remove('hidden');
+                    document.getElementById('examScreen').classList.add('flex');
+                    
+                    prepareExam();
+                } else {
+                    document.getElementById('loadingScreen').classList.add('hidden');
+                    errEl.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> Cédula no registrada en la base de datos.`;
+                    errEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                document.getElementById('loadingScreen').classList.add('hidden');
+                errEl.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> No se pudo conectar a Google Sheets. Verifica los permisos de "Cualquier persona".`;
+                errEl.classList.remove('hidden');
+                console.error(err);
+            }
+        });
+
+        function prepareExam() {
+            let shuffledBank = [...fullExamBank];
+            shuffleArray(shuffledBank);
+            currentExamQuestions = shuffledBank.slice(0, 5); // Tomamos exactamente 5 al azar
+
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+            matchState.matches = {};
+            answers = {};
+            
+            currentExamQuestions.forEach((q, index) => {
+                const qBlock = document.createElement('div');
+                qBlock.className = 'bg-white p-5 rounded-2xl shadow-sm border border-slate-100 mb-6 relative overflow-hidden animate-slide-up';
+                qBlock.style.animationDelay = `${index * 0.1}s`;
+                
+                let numBadge = `<div class="absolute -top-3 -left-3 w-10 h-10 bg-teal-100 rounded-br-2xl flex items-end justify-end p-2 text-teal-700 font-black text-sm z-10">${index + 1}</div>`;
+                
+                let contentHTML = `
+                    ${numBadge}
+                    <h3 class="font-bold text-slate-800 text-lg mb-2 pl-4 leading-tight">${q.title}</h3>
+                    <p class="text-sm text-slate-600 mb-5 leading-relaxed pl-4 font-medium">${q.text}</p>
+                `;
+
+                if (q.type === 'radio') {
+                    let mixedOptions = [...q.options];
+                    shuffleArray(mixedOptions);
+                    
+                    let optsHTML = `<div class="space-y-3">`;
+                    mixedOptions.forEach(opt => {
+                        optsHTML += `
+                            <label class="custom-radio flex items-start cursor-pointer group">
+                                <input type="radio" name="${q.id}" value="${opt.id}" class="peer sr-only" onchange="updateProgress()">
+                                <div class="w-full border-2 border-slate-200 rounded-xl p-4 flex gap-3 transition-colors group-hover:border-teal-200 group-active:bg-slate-50">
+                                    <div class="w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center shrink-0 mt-0.5 group-hover:border-teal-400 peer-checked:border-teal-500">
+                                        <div class="radio-inner w-2.5 h-2.5 rounded-full bg-transparent transition-transform scale-0"></div>
+                                    </div>
+                                    <span class="text-sm font-semibold text-slate-700 leading-snug">${opt.text}</span>
+                                </div>
+                            </label>
+                        `;
+                    });
+                    optsHTML += `</div>`;
+                    contentHTML += optsHTML;
+                    
+                } else if (q.type === 'match') {
+                    // Inicializar estado para ESTA pregunta específica
+                    matchState[q.id] = {};
+                    tempMatch[q.id] = { c: null, d: null };
+
+                    let concepts = [...q.pairs].map(p => ({ id: p.id, text: p.concept }));
+                    let defs = [...q.pairs].map(p => ({ id: p.id, text: p.def }));
+                    shuffleArray(concepts);
+                    shuffleArray(defs);
+
+                    let matchHTML = `<div class="flex gap-4">`;
+                    
+                    // Columna Izquierda
+                    matchHTML += `<div class="flex-1 space-y-3">`;
+                    concepts.forEach(c => {
+                        matchHTML += `<div id="c_${c.id}" class="match-item bg-white p-3 rounded-xl text-xs font-bold text-slate-700 cursor-pointer shadow-sm text-center flex items-center justify-center h-[72px] relative overflow-hidden" onclick="handleMatch('${q.id}', 'concept', '${c.id}')"><span class="relative z-10 w-full">${c.text}</span></div>`;
+                    });
+                    matchHTML += `</div>`;
+                    
+                    // Columna Derecha
+                    matchHTML += `<div class="flex-1 space-y-3">`;
+                    defs.forEach(d => {
+                        matchHTML += `<div id="d_${d.id}" class="match-item bg-white p-3 rounded-xl text-[10px] font-medium text-slate-600 cursor-pointer shadow-sm flex items-center h-[72px] leading-tight relative overflow-hidden" onclick="handleMatch('${q.id}', 'def', '${d.id}')"><span class="relative z-10 w-full">${d.text}</span></div>`;
+                    });
+                    matchHTML += `</div></div>`;
+                    
+                    // Botón para deshacer/rehacer el emparejamiento
+                    matchHTML += `<div class="mt-4 text-right"><button type="button" onclick="resetMatch('${q.id}')" class="text-[10px] text-rose-500 font-bold hover:text-rose-700 px-3 py-1.5 bg-rose-50 rounded-lg active:bg-rose-100 transition-colors"><i class="fa-solid fa-rotate-left"></i> Borrar y Rehacer Emparejamiento</button></div>`;
+                    
+                    contentHTML += matchHTML;
+                }
+                
+                qBlock.innerHTML = contentHTML;
+                container.appendChild(qBlock);
+            });
+            
+            startTimer();
+        }
+
+        function handleMatch(qId, type, id) {
+            if (!matchState[qId]) return;
+
+            // Verificar si ya está emparejado de forma estricta según su tipo (Izquierda o Derecha)
+            if (type === 'concept') {
+                if (matchState[qId][id] !== undefined) return; // Revisar solo la columna de conceptos
+            } else if (type === 'def') {
+                let isDefMatched = false;
+                Object.values(matchState[qId]).forEach(val => { 
+                    if (val === id) isDefMatched = true; 
+                });
+                if (isDefMatched) return; // Revisar solo la columna de definiciones
+            }
+
+            let currentTemp = tempMatch[qId];
+
+            // Selección visual
+            if (type === 'concept') {
+                if(currentTemp.c) document.getElementById('c_' + currentTemp.c).classList.remove('selected');
+                currentTemp.c = id;
+                document.getElementById('c_' + id).classList.add('selected');
+            } else {
+                if(currentTemp.d) document.getElementById('d_' + currentTemp.d).classList.remove('selected');
+                currentTemp.d = id;
+                document.getElementById('d_' + id).classList.add('selected');
+            }
+
+            // Ejecutar el Match
+            if (currentTemp.c && currentTemp.d) {
+                let cId = currentTemp.c;
+                let dId = currentTemp.d;
+                
+                matchState[qId][cId] = dId;
+                
+                let cEl = document.getElementById('c_' + cId);
+                let dEl = document.getElementById('d_' + dId);
+                
+                cEl.classList.remove('selected');
+                dEl.classList.remove('selected');
+                cEl.classList.add('matched');
+                dEl.classList.add('matched');
+                
+                // Indicador visual (Número) para que el alumno sepa qué emparejó con qué
+                let matchNum = Object.keys(matchState[qId]).length;
+                let badgeHTML = `<div class="match-badge absolute left-0 top-0 bottom-0 w-6 bg-teal-500 text-white flex items-center justify-center text-[10px] font-black shadow-inner">${matchNum}</div>`;
+                
+                cEl.insertAdjacentHTML('afterbegin', badgeHTML);
+                cEl.querySelector('span').classList.add('ml-5'); // Empujar texto a la derecha
+                
+                dEl.insertAdjacentHTML('afterbegin', badgeHTML);
+                dEl.querySelector('span').classList.add('ml-5');
+                
+                tempMatch[qId] = { c: null, d: null };
+                updateProgress();
+            }
+        }
+
+        function resetMatch(qId) {
+            if (!matchState[qId]) return;
+
+            // Limpiar estado interno
+            matchState[qId] = {};
+            tempMatch[qId] = { c: null, d: null };
+
+            // Quitar clases y números de los elementos HTML
+            let q = currentExamQuestions.find(quest => quest.id === qId);
+            if (!q) return;
+
+            q.pairs.forEach(p => {
+                let cEl = document.getElementById('c_' + p.id);
+                let dEl = document.getElementById('d_' + p.id);
+                
+                if (cEl) {
+                    cEl.classList.remove('selected', 'matched');
+                    let span = cEl.querySelector('span.relative');
+                    if(span) span.classList.remove('ml-5');
+                    let badge = cEl.querySelector('.match-badge');
+                    if (badge) badge.remove();
+                }
+                if (dEl) {
+                    dEl.classList.remove('selected', 'matched');
+                    let span = dEl.querySelector('span.relative');
+                    if(span) span.classList.remove('ml-5');
+                    let badge = dEl.querySelector('.match-badge');
+                    if (badge) badge.remove();
+                }
+            });
+
+            updateProgress();
+        }
+
+        function updateProgress() {
+            let totalElements = 0;
+            let completed = 0;
+            
+            currentExamQuestions.forEach(q => {
+                if (q.type === 'radio') {
+                    totalElements += 1;
+                    if (document.querySelector(`input[name="${q.id}"]:checked`)) completed++;
+                } else if (q.type === 'match') {
+                    totalElements += q.pairs.length;
+                    if(matchState[q.id]) {
+                        q.pairs.forEach(p => { if(matchState[q.id][p.id]) completed++; });
+                    }
+                }
+            });
+            
+            let perc = (completed / totalElements) * 100;
+            document.getElementById('examProgress').style.width = `${perc}%`;
+            
+            if (completed === totalElements) {
+                document.getElementById('btnSubmitExam').classList.add('bg-teal-500');
+                document.getElementById('btnSubmitExam').classList.remove('bg-slate-800');
+            } else {
+                document.getElementById('btnSubmitExam').classList.remove('bg-teal-500');
+                document.getElementById('btnSubmitExam').classList.add('bg-slate-800');
+            }
+        }
+
+        document.getElementById('btnSubmitExam').addEventListener('click', () => {
+            const modal = document.getElementById('confirmModal');
+            const modalBox = document.getElementById('confirmModalBox');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // Animación suave de entrada
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalBox.classList.remove('scale-95');
+            }, 10);
+        });
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            const modalBox = document.getElementById('confirmModalBox');
+            modal.classList.add('opacity-0');
+            modalBox.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        function executeSubmit() {
+            closeConfirmModal();
+            submitExam();
+        }
+
+        function startTimer() {
+            const display = document.getElementById('timeText');
+            const box = document.getElementById('timerDisplay');
+            timeLeft = 20 * 60; // 20 Minutos reiniciados
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                let m = Math.floor(timeLeft / 60);
+                let s = timeLeft % 60;
+                display.innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+                
+                if (timeLeft <= 60) box.classList.add('timer-danger');
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    submitExam();
+                }
+            }, 1000);
+        }
+
+        async function submitExam() {
+            clearInterval(timerInterval);
+            
+            document.getElementById('examScreen').classList.add('hidden');
+            document.getElementById('examScreen').classList.remove('flex');
+            document.getElementById('resultsScreen').classList.remove('hidden');
+            document.getElementById('resultsScreen').classList.add('flex');
+            
+            let aciertos = 0;
+            let fallos = [];
+            
+            // Evaluar solo las 5 preguntas que tocaron
+            currentExamQuestions.forEach(q => {
+                if (q.type === 'radio') {
+                    let selected = document.querySelector(`input[name="${q.id}"]:checked`);
+                    if (selected) {
+                        let correctOpt = q.options.find(o => o.isCorrect);
+                        if (selected.value === correctOpt.id) {
+                            aciertos++;
+                            answers[q.title] = "Correcto";
+                        } else {
+                            answers[q.title] = "Incorrecto";
+                            fallos.push({ title: q.title, text: q.feedback });
+                        }
+                    } else {
+                        answers[q.title] = "En Blanco";
+                        fallos.push({ title: q.title, text: `Pregunta sin responder. ${q.feedback}` });
+                    }
+                } else if (q.type === 'match') {
+                    let matchCorrects = 0;
+                    if (matchState[q.id]) {
+                        q.pairs.forEach(p => {
+                            if (matchState[q.id][p.id] === p.id) matchCorrects++;
+                        });
+                    }
+                    
+                    if (matchCorrects === q.pairs.length) {
+                        aciertos++;
+                        answers[q.title] = `Correcto (${matchCorrects}/${q.pairs.length})`;
+                    } else {
+                        answers[q.title] = `Parcial/Incorrecto (${matchCorrects}/${q.pairs.length})`;
+                        fallos.push({ title: q.title, text: q.feedback });
+                    }
+                }
+            });
+
+            const payload = {
+                cedula: currentStudent.cedula,
+                nombres: currentStudent.nombres,
+                apellidos: currentStudent.apellidos,
+                correo: currentStudent.correo,
+                aciertos: aciertos, // Sobre 5
+                respuestas: answers
+            };
+
+            try {
+                const response = await fetch(URL_POST_RESULTADOS, { method: 'POST', body: JSON.stringify(payload) });
+                const data = await response.json();
+                renderResults(data, aciertos, fallos);
+            } catch (err) {
+                document.getElementById('resultIcon').innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-500"></i>';
+                document.getElementById('resultTitle').innerText = "Error de Envío";
+                document.getElementById('resultMsg').innerText = "No pudimos guardar tu nota. Verifica tu conexión a internet.";
+            }
+        }
+
+        function renderResults(data, aciertos, fallos) {
+            const icon = document.getElementById('resultIcon');
+            const bgGlow = document.getElementById('resultBgGlow');
+            const title = document.getElementById('resultTitle');
+            const score = document.getElementById('resultScore');
+            const scoreBox = document.getElementById('resultScoreBox');
+            const attemptTag = document.getElementById('resultAttempt');
+            const msg = document.getElementById('resultMsg');
+            
+            const retryContainer = document.getElementById('retryContainer');
+            const btnRetry = document.getElementById('btnRetry');
+            const btnRetryIcon = document.getElementById('btnRetryIcon');
+            const btnRetryText = document.getElementById('btnRetryText');
+            
+            const shareContainer = document.getElementById('shareContainer');
+            const btnShareWa = document.getElementById('btnShareWa');
+            const feedbackContainer = document.getElementById('feedbackContainer');
+            const feedbackList = document.getElementById('feedbackList');
+
+            if(data.result === 'error' && data.message.includes('agotado')) {
+                icon.innerHTML = '<i class="fa-solid fa-lock"></i>';
+                icon.className = "relative z-10 w-24 h-24 rounded-full flex items-center justify-center mx-auto text-5xl mb-4 shadow-inner bg-slate-100 text-slate-500";
+                title.innerText = "Acceso Bloqueado";
+                score.innerText = "-";
+                attemptTag.innerText = "Límite Excedido";
+                msg.innerText = "El sistema registra que ya has utilizado tus 3 intentos permitidos para este examen.";
+                
+                retryContainer.classList.remove('hidden');
+                btnRetry.disabled = true;
+                btnRetry.className = "w-full bg-slate-200 text-slate-500 font-black py-4 px-4 rounded-xl flex justify-center items-center gap-2 cursor-not-allowed";
+                btnRetryIcon.className = "fa-solid fa-ban";
+                btnRetryText.innerText = "Se agotaron tus 3 intentos";
+                
+            } else if(data.result === 'success') {
+                
+                attemptTag.innerText = `Intento utilizado: ${data.intento} de 3`;
+                let waText = "";
+
+                if (aciertos >= 4) {
+                    // APROBADO
+                    icon.innerHTML = '<i class="fa-solid fa-medal"></i>';
+                    icon.className = "relative z-10 w-24 h-24 rounded-full flex items-center justify-center mx-auto text-5xl mb-4 shadow-inner bg-teal-100 text-teal-500 border-4 border-white shadow-[0_0_20px_rgba(20,184,166,0.4)]";
+                    bgGlow.className = "absolute -top-10 -right-10 w-32 h-32 bg-teal-100 rounded-full blur-3xl z-0";
+                    title.innerText = "¡Aprobado!";
+                    title.className = "relative z-10 text-2xl font-black mb-1 text-teal-600";
+                    score.innerText = `${aciertos}/5`;
+                    score.className = "text-6xl font-black tracking-tighter mb-1 text-teal-600";
+                    scoreBox.className = "relative z-10 bg-teal-50 rounded-2xl p-4 my-6 border border-teal-200 flex flex-col items-center shadow-inner";
+                    msg.innerHTML = "¡Excelente nivel técnico! Se han enviado tus resultados al correo.";
+                    
+                    waText = `¡He APROBADO mi Evaluación Técnica de Ergonomía en Academia Movida SST! 🏆\nObtuve ${aciertos}/5 aciertos en conocimientos de vanguardia.\n\nÚnete al grupo de estudio oficial aquí: registro.movidasst.com`;
+
+                    retryContainer.classList.remove('hidden');
+                    btnRetry.onclick = () => location.reload();
+                    btnRetry.className = "w-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 font-black py-4 px-4 rounded-xl flex justify-center items-center gap-2 transition-all mt-2";
+                    btnRetryIcon.className = "fa-solid fa-check";
+                    btnRetryText.innerText = "Finalizar y Salir";
+
+                    // CONFETI EXPLOSION
+                    let duration = 3 * 1000;
+                    let end = Date.now() + duration;
+                    (function frame() {
+                        confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#14b8a6', '#f59e0b', '#25D366'] });
+                        confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#14b8a6', '#f59e0b', '#25D366'] });
+                        if (Date.now() < end) requestAnimationFrame(frame);
+                    }());
+
+                } else {
+                    // REPROBADO
+                    icon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                    icon.className = "relative z-10 w-24 h-24 rounded-full flex items-center justify-center mx-auto text-5xl mb-4 shadow-inner bg-rose-100 text-rose-500";
+                    bgGlow.className = "absolute -top-10 -right-10 w-32 h-32 bg-rose-100 rounded-full blur-3xl z-0";
+                    title.innerText = "Reprobado";
+                    title.className = "relative z-10 text-2xl font-black mb-1 text-rose-600";
+                    score.innerText = `${aciertos}/5`;
+                    score.className = "text-6xl font-black tracking-tighter mb-1 text-rose-600";
+                    scoreBox.className = "relative z-10 bg-rose-50 rounded-2xl p-4 my-6 border border-rose-200 flex flex-col items-center shadow-inner";
+                    msg.innerHTML = "No alcanzaste los 4 aciertos requeridos. Revisa la retroalimentación técnica abajo.";
+                    
+                    waText = `Acabo de presentar mi Evaluación Técnica de Ergonomía en Academia Movida SST. ¡A seguir preparándome! 📚\n\nÚnete al grupo de estudio oficial aquí: registro.movidasst.com`;
+
+                    retryContainer.classList.remove('hidden');
+                    if (data.intento < 3) {
+                        let restantes = 3 - data.intento;
+                        btnRetry.onclick = () => {
+                            document.getElementById('resultsScreen').classList.add('hidden');
+                            document.getElementById('resultsScreen').classList.remove('flex');
+                            document.getElementById('loginScreen').classList.remove('hidden');
+                            document.getElementById('cedulaInput').value = '';
+                            document.getElementById('examProgress').style.width = '0%';
+                        };
+                        btnRetry.className = "w-full bg-slate-800 hover:bg-slate-900 text-white font-black py-4 px-4 rounded-xl flex justify-center items-center gap-2 shadow-lg transition-all mt-2";
+                        btnRetryIcon.className = "fa-solid fa-rotate-right";
+                        btnRetryText.innerText = `Intentar de nuevo (${restantes} restante${restantes===1?'':'s'})`;
+                    } else {
+                        btnRetry.disabled = true;
+                        btnRetry.className = "w-full bg-slate-200 text-slate-500 font-black py-4 px-4 rounded-xl flex justify-center items-center gap-2 cursor-not-allowed mt-2";
+                        btnRetryIcon.className = "fa-solid fa-ban";
+                        btnRetryText.innerText = "Se agotaron tus 3 intentos";
+                    }
+                }
+
+                btnShareWa.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+                shareContainer.classList.remove('hidden');
+
+                if (fallos.length > 0) {
+                    feedbackList.innerHTML = '';
+                    fallos.forEach(f => {
+                        feedbackList.innerHTML += `
+                            <div class="bg-rose-50 border-l-4 border-rose-500 p-4 rounded-r-xl">
+                                <h4 class="font-bold text-rose-800 text-sm mb-1">${f.title}</h4>
+                                <p class="text-xs text-rose-700 leading-relaxed font-medium">${f.text}</p>
+                            </div>
+                        `;
+                    });
+                    feedbackContainer.classList.remove('hidden');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
